@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { create } from "zustand";
 import { defaultReciter, reciters } from "@/lib/quran/reciters";
 
 interface ReadingStyle {
-  fontSize: number;
+  fontSize: number | null;
   fontFamily: string;
 }
 
@@ -16,10 +16,27 @@ export interface Settings {
 }
 
 export const defaultSettings: Settings = {
-  arabicStyle: { fontSize: 32, fontFamily: "Amiri Quran, serif" },
-  latinStyle: { fontSize: 17, fontFamily: "sans-serif" },
+  arabicStyle: { fontSize: null, fontFamily: "Amiri Quran, serif" },
+  latinStyle: { fontSize: null, fontFamily: "sans-serif" },
   murottal: { reciter: defaultReciter },
 };
+
+export const readingFontSizes = {
+  arabicStyle: { mobile: 30, desktop: 34 },
+  latinStyle: { mobile: 16, desktop: 17 },
+};
+
+type StyleKey = keyof typeof readingFontSizes;
+
+export function readingTextStyle(style: ReadingStyle, key: StyleKey): CSSProperties {
+  const { mobile, desktop } = readingFontSizes[key];
+  return {
+    fontFamily: style.fontFamily,
+    fontSize: style.fontSize ?? undefined,
+    "--reading-mobile-size": `${mobile}px`,
+    "--reading-desktop-size": `${desktop}px`,
+  } as CSSProperties;
+}
 
 function normalizeStyle(value: ReadingStyle | undefined, fallback: ReadingStyle) {
   const fontSize = value?.fontSize;

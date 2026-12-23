@@ -195,3 +195,10 @@ header.layout-navigation { background-color: color-mix(in srgb, var(--surface) 9
   .control-button, .control-field, .disclosure-content, .disclosure-chevron { transition: none; }
   .loading-track::after, .navigation-progress::after, .notification { animation: none; }
 }
+
+.reading-text { font-size: var(--reading-mobile-size); }
+.quran-transliteration { font-size: 0.875rem; }
+@media (min-width: 48rem) {
+  .reading-text { font-size: var(--reading-desktop-size); }
+  .quran-transliteration { font-size: 0.9375rem; }
+}

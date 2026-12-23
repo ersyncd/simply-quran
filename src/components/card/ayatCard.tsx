@@ -1,6 +1,6 @@
 import { memo } from "react";
 import SaveFavoriteButton from "@/components/button/saveFavoriteButton";
-import type { Settings } from "@/hooks/useSettings";
+import { readingTextStyle, type Settings } from "@/hooks/useSettings";
 import type { Ayat } from "@/types/Surah";
 
 export const AyatCard = memo(function AyatCard({ ayat, settings, active, onAnchor }: {
@@ -24,13 +24,13 @@ export const AyatCard = memo(function AyatCard({ ayat, settings, active, onAncho
       </div>
       <div className="min-w-0">
         <p lang="ar" dir="rtl"
-          style={{ fontSize: settings.arabicStyle.fontSize, fontFamily: settings.arabicStyle.fontFamily }}
-          className="text-right leading-[2.15]">
+          style={readingTextStyle(settings.arabicStyle, "arabicStyle")}
+          className="reading-text text-right leading-[2.15]">
           {ayat.ar}
         </p>
-        {transliteration && <p className="mt-3 text-sm leading-relaxed text-[var(--accent)]">{transliteration}</p>}
-        <p style={{ fontSize: settings.latinStyle.fontSize, fontFamily: settings.latinStyle.fontFamily }}
-          className="mt-1.5 leading-[1.75] text-[var(--muted)]">
+        {transliteration && <p className="quran-transliteration mt-3 leading-relaxed text-[var(--accent)]">{transliteration}</p>}
+        <p style={readingTextStyle(settings.latinStyle, "latinStyle")}
+          className="reading-text mt-1.5 leading-[1.75] text-[var(--muted)]">
           {ayat.idn}
         </p>
       </div>
