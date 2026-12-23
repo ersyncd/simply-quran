@@ -1,114 +1,63 @@
-"use client"
+"use client";
 
-import { BookOpen, Heart, ChevronRight, ChevronUp, Settings, ChevronLeft } from "lucide-react";
+import { BookOpen, Heart, House, Settings, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useState, useRef, useEffect } from "react";
 import { usePathname } from "next/navigation";
 
+const links = [
+  { href: "/", label: "Beranda", Icon: House },
+  { href: "/quran", label: "Al-Qur’an", Icon: BookOpen },
+  { href: "/quran/favorites", label: "Favorit", Icon: Heart },
+  { href: "/hadist", label: "Doa", Icon: Sparkles },
+  { href: "/quran/surah/settings", label: "Pengaturan", Icon: Settings },
+];
+
+const backdropPages = ["/quran", "/quran/favorites", "/hadist"];
+
 export default function MainLayout({ children }: { children: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const [showButton, setShowButton] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
-  const isQuranPage = pathname.startsWith("/quran");
-  const isHadistPage = pathname.startsWith("/hadist");
-
-  const handleScroll = () => {
-    if (containerRef.current) {
-      const scrollTop = containerRef.current.scrollTop;
-      console.log(scrollTop);
-      setShowButton(scrollTop > 100);
-    }
-  };
-
-  const scrollToTop = () => {
-    if (containerRef.current) {
-      containerRef.current.scrollTo({
-        top: 0,
-        behavior: "smooth",
-      });
-    }
-  };
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (container) {
-      container.addEventListener('scroll', handleScroll);
-    }
-
-    return () => {
-      if (container) {
-        container.removeEventListener('scroll', handleScroll);
-      }
-    };
-  }, [containerRef]);
-
+  const background = backdropPages.includes(pathname)
+    ? "page-backdrop"
+    : "bg-stone-50 dark:bg-stone-950";
 
   return (
-    <div className="w-full min-h-screen bg-white dark:bg-neutral-900">
-      <div className="flex justify-between w-full h-20 items-center px-4">
-        <button
-          className="text-neutral-900 dark:text-neutral-100 cursor-pointer"
-          onClick={() => window.history.back()}
-        >
-          <ChevronLeft className="w-6 h-6" />
-        </button>
-        <h1 className="text-lg font-bold text-neutral-900 dark:text-neutral-100">
-          {isQuranPage && "Quran"}
-          {isHadistPage && "Hadist"}
-        </h1>
-        <Link
-          href="/quran/surah/settings"
-          className="w-12 h-12 bg-white dark:bg-neutral-800 rounded-full shadow-lg flex justify-center items-center hover:bg-gray-100 dark:hover:bg-neutral-700"
-        >
-          <Settings className="w-6 h-6 stroke-black dark:stroke-white" />
-        </Link>
-      </div>
-      <div className="flex w-full h-[87vh] p-4">
-        {/* left sidebar */}
-        <div className="relative">
-          <button type="button"
-            onClick={() => setOpen(!open)}
-            className={`absolute -left-6 top-1/3 cursor-pointer duration-200 ${open ? "rotate-180" : ""}`}>
-            <ChevronRight className="w-8 h-8 stroke-emerald-600" />
-          </button>
-          <div className={"flex flex-col h-full items-center py-5 gap-4 duration-200 overflow-hidden " + (open ? "w-16" : "w-0")}>
-            <Link
-              href="/quran"
-              className="w-12 h-12 bg-white dark:bg-neutral-800 rounded-full shadow-lg flex justify-center items-center hover:bg-gray-100 dark:hover:bg-neutral-700">
-              <BookOpen className="w-6 h-6 stroke-emerald-600" />
+    <div className={`min-h-dvh text-stone-900 dark:text-stone-100 ${background}`}>
+      <a href="#main-content" className="sr-only z-30 rounded bg-white p-3 text-stone-900 focus:not-sr-only focus:absolute">
+        Lewati ke konten
+      </a>
+      <header className="layout-navigation sticky top-0 z-20 border-b backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          <Link href="/" className="whitespace-nowrap font-semibold text-emerald-800 dark:text-emerald-300">
+            Simply Quran
+          </Link>
+          <nav aria-label="Navigasi utama" className="hidden items-center gap-1 sm:flex">
+            {links.slice(1).map(({ href, label }) => {
+              const active = pathname === href || (href === "/quran" && /^\/quran\/surah\/\d+$/.test(pathname));
+              return (
+                <Link key={href} href={href} aria-current={active ? "page" : undefined}
+                  className="rounded-lg px-3 py-2 text-sm text-stone-700 hover:bg-stone-100 aria-[current=page]:bg-emerald-100 aria-[current=page]:text-emerald-900 dark:text-stone-200 dark:hover:bg-stone-800 dark:aria-[current=page]:bg-emerald-950 dark:aria-[current=page]:text-emerald-200">
+                  {label}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+      </header>
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 pt-7 pb-28 focus:outline-none sm:px-6 sm:pb-16">
+        {children}
+      </main>
+      <nav aria-label="Navigasi utama" className="layout-navigation fixed inset-x-0 bottom-0 z-20 flex justify-around border-t px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:hidden">
+        {links.map(({ href, label, Icon }) => {
+          const active = pathname === href || (href === "/quran" && /^\/quran\/surah\/\d+$/.test(pathname));
+          return (
+            <Link key={href} href={href} aria-current={active ? "page" : undefined}
+              className="flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 rounded-lg px-1 text-[0.68rem] text-stone-700 aria-[current=page]:bg-emerald-100 aria-[current=page]:text-emerald-900 dark:text-stone-200 dark:aria-[current=page]:bg-emerald-950 dark:aria-[current=page]:text-emerald-200">
+              <Icon size={18} aria-hidden="true" />
+              {label}
             </Link>
-            <Link
-              href="/quran/favorites"
-              className="w-12 h-12 bg-white dark:bg-neutral-800 rounded-full shadow-lg flex justify-center items-center hover:bg-gray-100 dark:hover:bg-neutral-700">
-              <Heart className="w-6 h-6 stroke-emerald-600" />
-            </Link>
-          </div>
-        </div>
-        {/* main content */}
-        <div ref={containerRef} className="flex w-full h-[80vh] rounded-2xl overflow-y-auto max-w-6xl mx-auto">
-          {children}
-          <button
-            type="button"
-            onClick={scrollToTop}
-            className={"fixed right-6 cursor-pointer bg-neutral-100 rounded-full aspect-square shadow-lg flex justify-center items-center hover:bg-gray-100 dark:bg-neutral-800 dark:hover:bg-neutral-700 p-2 " + (showButton ? "bottom-6 duration-500" : "-bottom-20 duration-500")}>
-            <ChevronUp className="w-8 h-8 stroke-emerald-600" />
-          </button>
-        </div>
-        {/* right sidebar */}
-        <div className="w-64 h-[80vh] hidden px-2">
-          <div className="p-4 border-b border-gray-200">
-            <h2 className="text-emerald-400 text-sm">Last Reading</h2>
-            <div className="flex items-center gap-2 mt-2">
-              <div className="w-10 h-10 bg-gray-400 rounded-full"></div>
-              <div className="flex flex-col">
-                <span className="text-sm font-semibold text-gray-400">surah</span>
-                <span className="text-xs text-gray-500">ayah</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div >
-    </div >
+          );
+        })}
+      </nav>
+    </div>
   );
 }

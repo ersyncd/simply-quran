@@ -1,33 +1,29 @@
 import type { NextConfig } from "next";
 
-const AllowOrigins = [
-  "http://localhost:3000",
-  "http://http://192.168.1.7:3000",
-  "https://simply-quran.vercel.app",
-]
-
 const nextConfig: NextConfig = {
-  /* config options here */
+  poweredByHeader: false,
+  experimental: {
+    staleTimes: { dynamic: 86400, static: 86400 },
+  },
+  outputFileTracingIncludes: {
+    "/api/quran/surah/**/*": ["./src/data/quran/surahs/*.json"],
+  },
   async headers() {
-    return [
-      {
-        source: "/api/:path*",
-        headers: [
-          {
-            key: "Access-Control-Allow-Origin",
-            value: AllowOrigins.join(","),
-          },
-          {
-            key: "Access-Control-Allow-Methods",
-            value: "GET, POST, PUT, DELETE, OPTIONS",
-          },
-          {
-            key: "Access-Control-Allow-Headers",
-            value: "Content-Type, Authorization",
-          },
-        ],
-      },
-    ];
+    return [{
+      source: "/:path*",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      ],
+    }, {
+      source: "/api/quran/:path*",
+      headers: [
+        { key: "Access-Control-Allow-Origin", value: "*" },
+        { key: "Access-Control-Allow-Methods", value: "GET, OPTIONS" },
+        { key: "Access-Control-Allow-Headers", value: "Content-Type, Authorization" },
+      ],
+    }];
   },
 };
 

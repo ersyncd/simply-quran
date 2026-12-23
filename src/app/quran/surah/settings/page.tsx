@@ -1,257 +1,91 @@
-"use client"
+"use client";
 
-import { ChevronLeft, Sun, Moon, Monitor } from "lucide-react"
-import { useTheme } from "next-themes"
-import useSettings from "@/hooks/useSettings"
-import { useEffect, useState } from "react"
+import Link from "next/link";
+import { useTheme } from "next-themes";
+import useSettings from "@/hooks/useSettings";
+import { reciters } from "@/lib/quran/reciters";
+
+const arabicFonts = [
+  { name: "Amiri Quran", value: "Amiri Quran, serif" },
+  { name: "Ayat Quran", value: "Ayat Quran, serif" },
+  { name: "Sans serif", value: "sans-serif" },
+  { name: "Monospace", value: "monospace" },
+];
+
+const latinFonts = [
+  { name: "Sans serif", value: "sans-serif" },
+  { name: "Serif", value: "serif" },
+  ...arabicFonts.filter(({ value }) => value !== "sans-serif"),
+];
+
+const selectClass = "min-h-11 w-full rounded-lg border border-stone-300 bg-white px-2 dark:border-stone-700 dark:bg-stone-900";
 
 export default function SettingSurahPage() {
-  const { setting: settings, setSetting: setSettings } = useSettings()
-  const { resolvedTheme, setTheme } = useTheme()
-  const [loading, setLoading] = useState(true)
-
-  const fontFamilyList = [
-    { name: "Font Ayat", value: "Ayat Quran, serif" },
-    { name: "Font Amiri", value: "Amiri Quran, serif" },
-    { name: "Font Sans", value: "sans-serif" },
-    { name: "Font Mono", value: "monospace" },
-  ]
-
-  useEffect(() => {
-    if (settings) {
-      setLoading(false)
-    }
-  }, [settings])
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center w-full h-screen bg-white dark:bg-neutral-900">
-        <p className="text-sm text-neutral-600 dark:text-neutral-400">
-          Loading...
-        </p>
-      </div>
-    )
-  }
+  const { setting, setSetting, hydrated } = useSettings();
+  const { theme, setTheme } = useTheme();
 
   return (
-    <div className="w-full min-h-screen bg-white dark:bg-neutral-900">
-      <div className="">
-        <div className="flex items-center justify-between w-full bg-neutral-100 dark:bg-neutral-800 p-4">
-          <button
-            className="text-neutral-900 dark:text-neutral-100 cursor-pointer"
-            onClick={() => window.history.back()}
-          >
-            <ChevronLeft className="w-6 h-6" />
-          </button>
-          <h1 className="text-lg font-bold text-neutral-900 dark:text-neutral-100">
-            Settings
-          </h1>
-        </div>
+    <section className="mx-auto max-w-2xl">
+      <Link href="/quran" className="text-sm font-medium text-emerald-800 hover:underline dark:text-emerald-300">Daftar surah</Link>
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Pengaturan bacaan</h1>
+      <div className="mt-6 grid gap-5">
+        {(["arabicStyle", "latinStyle"] as const).map((key) => {
+          const arabic = key === "arabicStyle";
+          const fonts = arabic ? arabicFonts : latinFonts;
+          const style = setting[key];
+          return (
+            <fieldset key={key} className="grid gap-4 rounded-xl border border-stone-300 p-4 dark:border-stone-700">
+              <legend className="px-1 font-semibold">{arabic ? "Teks Arab" : "Terjemahan"}</legend>
+              <label className="grid gap-2 text-sm">
+                <span>Ukuran teks · {style.fontSize} px</span>
+                <input type="range" min={12} max={56} value={style.fontSize}
+                  aria-label={arabic ? "Ukuran teks Arab" : "Ukuran teks terjemahan"}
+                  className="accent-emerald-700"
+                  onChange={(event) => {
+                    const fontSize = event.target.valueAsNumber;
+                    setSetting((previous) => ({ ...previous, [key]: { ...previous[key], fontSize } }));
+                  }} />
+              </label>
+              <label className="grid gap-2 text-sm">
+                Jenis huruf
+                <select value={style.fontFamily} className={selectClass}
+                  aria-label={arabic ? "Jenis huruf Arab" : "Jenis huruf terjemahan"}
+                  onChange={(event) => {
+                    const fontFamily = event.target.value;
+                    setSetting((previous) => ({ ...previous, [key]: { ...previous[key], fontFamily } }));
+                  }}>
+                  {!fonts.some(({ value }) => value === style.fontFamily) && <option value={style.fontFamily}>{style.fontFamily}</option>}
+                  {fonts.map(({ name, value }) => <option key={value} value={value}>{name}</option>)}
+                </select>
+              </label>
+              <p lang={arabic ? "ar" : "id"} dir={arabic ? "rtl" : "ltr"}
+                style={{ fontSize: style.fontSize, fontFamily: style.fontFamily }}
+                className="rounded-lg bg-stone-100 p-3 leading-[1.8] dark:bg-stone-800">
+                {arabic ? "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ" : "Dengan nama Allah Yang Maha Pengasih, Maha Penyayang."}
+              </p>
+            </fieldset>
+          );
+        })}
+        <label className="grid gap-2 text-sm font-medium">
+          Qari
+          <select aria-label="Qari" value={setting.murottal.reciter} className={selectClass}
+            onChange={(event) => {
+              const reciter = event.target.value;
+              setSetting((previous) => ({ ...previous, murottal: { reciter } }));
+            }}>
+            {reciters.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
+          </select>
+        </label>
+        <label className="grid gap-2 text-sm font-medium">
+          Tema
+          <select aria-label="Tema" value={hydrated ? theme ?? "system" : "system"} className={selectClass}
+            onChange={(event) => setTheme(event.target.value)}>
+            <option value="system">Ikuti sistem</option>
+            <option value="light">Terang</option>
+            <option value="dark">Gelap</option>
+          </select>
+        </label>
       </div>
-      <div className="flex flex-col items-center justify-center w-full h-full">
-        <div className="flex flex-col items-center justify-center w-full max-w-2xl p-4">
-          <p className="text-sm mt-2 text-center text-neutral-600 dark:text-neutral-400">
-            Adjust the font size and style to your preference. The changes will
-            be applied immediately.
-          </p>
-          <div className="mt-4 w-full max-w-lg">
-            <ul className="relative flex flex-col gap-4 py-8">
-              <h2>
-                <span className="text-neutral-900 dark:text-neutral-100 text-lg font-bold ml-2">
-                  Arabic
-                </span>
-              </h2>
-              <li className="w-full h-14 flex items-center justify-between p-4 bg-neutral-100 dark:bg-neutral-800 rounded-lg shadow gap-4 z-10">
-                <span className="w-1/4 text-sm text-neutral-900 dark:text-neutral-100 text-nowrap">
-                  Font Size
-                </span>
-                <input
-                  type="range"
-                  min="12"
-                  max="48"
-                  onChange={(e) => setSettings({
-                    ...settings,
-                    arabicStyle: {
-                      ...settings?.arabicStyle,
-                      fontSize: parseInt(e.target.value)
-                    }
-                  })}
-                  value={settings?.arabicStyle?.fontSize}
-                  className="w-full h-2 bg-neutral-300 dark:bg-neutral-700 rounded-lg appearance-none cursor-pointer"
-                />
-                <span className="text-sm text-neutral-900 dark:text-neutral-100">
-                  {settings?.arabicStyle?.fontSize}px
-                </span>
-              </li>
-              <li className="w-full h-14 flex items-center justify-between p-4 bg-neutral-100 dark:bg-neutral-800 rounded-lg shadow gap-4 z-10">
-                <span className="w-1/4 text-sm text-neutral-900 dark:text-neutral-100 text-nowrap">
-                  Font Style
-                </span>
-                <select
-                  className="w-full h-8 bg-neutral-300 dark:bg-neutral-700 rounded-lg appearance-none cursor-pointer px-2 text-black dark:text-white"
-                  value={settings?.arabicStyle?.fontFamily}
-                  onChange={(e) => setSettings({
-                    ...settings,
-                    arabicStyle: {
-                      ...settings?.arabicStyle,
-                      fontFamily: e.target.value
-                    }
-                  })}
-                >
-                  {
-                    fontFamilyList.map((font) => (
-                      <option
-                        key={font.value}
-                        value={font.value}
-                        className="text-sm"
-                      >
-                        {font.name}
-                      </option>
-                    ))
-                  }
-                </select>
-              </li>
-              <h2 className="text-neutral-900 dark:text-neutral-100 text-lg font-bold ml-2">
-                Latin
-              </h2>
-              <li className="w-full h-14 flex items-center justify-between p-4 bg-neutral-100 dark:bg-neutral-800 rounded-lg shadow gap-4 z-10">
-                <span className="w-1/4 text-sm text-neutral-900 dark:text-neutral-100 text-nowrap">
-                  Font Size
-                </span>
-                <input
-                  type="range"
-                  min="12"
-                  max="48"
-                  onChange={(e) => setSettings({
-                    ...settings,
-                    latinStyle: {
-                      ...settings?.latinStyle,
-                      fontSize: parseInt(e.target.value)
-                    }
-                  })}
-                  value={settings?.latinStyle?.fontSize}
-                  className="w-full h-2 bg-neutral-300 dark:bg-neutral-700 rounded-lg appearance-none cursor-pointer"
-                />
-                <span className="text-sm text-neutral-900 dark:text-neutral-100">
-                  {settings?.latinStyle?.fontSize}px
-                </span>
-              </li>
-              <li className="w-full h-14 flex items-center justify-between p-4 bg-neutral-100 dark:bg-neutral-800 rounded-lg shadow gap-4 z-10">
-                <span className="w-1/4 text-sm text-neutral-900 dark:text-neutral-100 text-nowrap">
-                  Font Style
-                </span>
-                <select
-                  className="w-full h-8 bg-neutral-300 dark:bg-neutral-700 rounded-lg appearance-none cursor-pointer px-2 text-black dark:text-white"
-                  value={settings?.latinStyle?.fontFamily}
-                  onChange={(e) => setSettings({
-                    ...settings,
-                    latinStyle: {
-                      ...settings?.latinStyle,
-                      fontFamily: e.target.value
-                    }
-                  })}
-                >
-                  {
-                    fontFamilyList.map((font) => (
-                      <option
-                        key={font.value}
-                        value={font.value}
-                        className="text-sm"
-                      >
-                        {font.name}
-                      </option>
-                    ))
-                  }
-                </select>
-              </li>
-              <li className="w-full h-48 flex items-center justify-center p-4 bg-neutral-100 dark:bg-neutral-800 rounded-lg shadow gap-4">
-                <span className="text-emerald-600 text-wrap">
-                  <span
-                    style={{
-                      fontSize: `${settings?.arabicStyle?.fontSize}px`,
-                      fontFamily: settings?.arabicStyle?.fontFamily
-                    }}>
-                    بِسْمِ اللَّهِ الرَّحْمَـٰنِ الرَّحِيمِ
-                  </span>
-                  <br />
-                  <span
-                    style={{
-                      fontSize: `${settings?.latinStyle?.fontSize}px`,
-                      fontFamily: settings?.latinStyle?.fontFamily
-                    }}
-                  >
-                    {"  In the name of Allah, the Most Gracious, the Most Merciful."}
-                  </span>
-                </span>
-              </li>
-              <h2 className="text-neutral-900 dark:text-neutral-100 text-lg font-bold ml-2">
-                Murottal
-              </h2>
-              <li className="w-full h-14 flex items-center justify-between p-4 bg-neutral-100 dark:bg-neutral-800 rounded-lg shadow gap-4 z-10">
-                <span className="w-1/4 text-sm text-neutral-900 dark:text-neutral-100 text-nowrap">
-                  Reciter
-                </span>
-                <select
-                  className="w-full h-8 bg-neutral-300 dark:bg-neutral-700 rounded-lg appearance-none cursor-pointer px-2 text-black dark:text-white"
-                  value={settings?.murottal?.reciter}
-                  onChange={(e) => {
-                    setSettings({
-                      ...settings,
-                      murottal: {
-                        reciter: e.target.value
-                      }
-                    })
-                  }}
-                >
-                  <option value="AbdulBasit">Abdul Basit</option>
-                  <option value="Alafasy">Mishary Rashid Alafasy</option>
-                  <option value="AlSudais">Abdul Rahman Al-Sudais</option>
-                  <option value="SaadAlGhamdi">Saad Al-Ghamdi</option>
-                  <option value="AbuBakrAlShatri">Abu Bakr Al-Shatri</option>
-                </select>
-              </li>
-              <li className="w-full h-14 flex items-center justify-between p-4 bg-neutral-100 dark:bg-neutral-800 rounded-lg shadow gap-4 z-10">
-                <span className="w-1/4 text-sm text-neutral-900 dark:text-neutral-100 text-nowrap">
-                  Theme
-                </span>
-                {
-                  !loading && (
-                    <div className="flex items-center justify-between w-full">
-                      <button
-                        type="button"
-                        className={`w-1/3 h-8 rounded-lg flex items-center gap-2 px-2 text-sm text-neutral-900 dark:text-neutral-100
-                      ${resolvedTheme === "light" ? "bg-neutral-300 dark:bg-neutral-700 font-bold" : "bg-transparent"}`}
-                        onClick={() => setTheme("light")}
-                      >
-                        <Sun />
-                        Light
-                      </button>
-                      <button
-                        type="button"
-                        className={`w-1/3 h-8 rounded-lg flex items-center gap-2 px-2 text-sm text-neutral-900 dark:text-neutral-100
-                      ${resolvedTheme === "dark" ? "bg-neutral-300 dark:bg-neutral-700 font-bold" : "bg-transparent"}`}
-                        onClick={() => setTheme("dark")}
-                      >
-                        <Moon />
-                        Dark
-                      </button>
-                      <button
-                        type="button"
-                        className={`w-1/3 h-8 rounded-lg flex items-center gap-2 px-2 text-sm text-neutral-900 dark:text-neutral-100
-                      ${resolvedTheme === "system" ? "bg-neutral-300 dark:bg-neutral-700 font-bold" : "bg-transparent"}`}
-                        onClick={() => setTheme("system")}
-                      >
-                        <Monitor />
-                        System
-                      </button>
-                    </div>
-                  )
-                }
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div >
-  )
+    </section>
+  );
 }

@@ -1,23 +1,21 @@
 import Link from "next/link";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { surahHref } from "@/lib/quran/reading";
 
-export default function PrevNextSurah({ prev, next }: { prev: number, next: number }) {
-
+export default function PrevNextSurah({ id }: { id: number }) {
+  const linkClass = "inline-flex min-h-11 items-center gap-2 rounded-lg border border-stone-300 px-3 text-sm font-medium hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800";
   return (
-    <div className="flex justify-between items-center px-8">
-      <Link
-        href={`/quran/surah/${prev < 1 ? 1 : prev}`}
-        className={"flex items-center gap-2 bg-emerald-500 text-white px-4 py-2 rounded-lg " +
-          (prev < 1 ? "cursor-not-allowed bg-neutral-300 dark:bg-neutral-700" : "")}>
-        <span className="text-2xl">←</span>
-        <span className="text-lg hidden md:block">Sebelumnya</span>
-      </Link>
-      <Link
-        href={`/quran/surah/${next > 114 ? 114 : next}`}
-        className={"flex items-center gap-2 bg-emerald-500 text-white px-4 py-2 rounded-lg " +
-          (next > 114 ? "cursor-not-allowed bg-neutral-300 dark:bg-neutral-700" : "")}>
-        <span className="text-lg hidden md:block">Selanjutnya</span>
-        <span className="text-2xl">→</span>
-      </Link>
-    </div>
+    <nav aria-label="Navigasi antarsurah" className="mt-6 flex flex-wrap justify-between gap-2">
+      {id > 1 && (
+        <Link href={surahHref(id - 1)} scroll={false} prefetch={false} className={linkClass}>
+          <ArrowLeft size={15} aria-hidden="true" /> Surah sebelumnya
+        </Link>
+      )}
+      {id < 114 && (
+        <Link href={surahHref(id + 1)} scroll={false} prefetch={false} className={`ml-auto ${linkClass}`}>
+          Surah berikutnya <ArrowRight size={15} aria-hidden="true" />
+        </Link>
+      )}
+    </nav>
   );
 }

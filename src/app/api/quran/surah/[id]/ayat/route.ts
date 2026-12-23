@@ -1,46 +1,25 @@
-import { NextResponse, NextRequest } from "next/server";
-import fs from 'fs';
-import path from 'path';
+import { NextResponse, type NextRequest } from "next/server";
+import { readSurah } from "@/lib/quran/data";
+import { AYAT_BATCH_SIZE, parseSurahId } from "@/lib/quran/reading";
 
-export async function GET(request: NextRequest) {
-  const url = new URL(request.nextUrl.href);
-  const id = url.pathname.split('/')[4] as string;
-  const start = parseInt(url.searchParams.get('start') || '1', 10);
-  const end = parseInt(url.searchParams.get('end') || '10', 10);
-
-  const surahId = parseInt(id, 10);
-
-  if (isNaN(surahId)) {
-    return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const surahId = parseSurahId(id);
+  if (surahId === null) {
+    return NextResponse.json({ error: "Invalid ID" }, { status: /^\d+$/.test(id) ? 404 : 400 });
   }
 
-  if (start < 1 || end < 1 || start > end) {
+  const query = request.nextUrl.searchParams;
+  const start = Number(query.get("start") ?? "1");
+  const end = Number(query.get("end") ?? String(AYAT_BATCH_SIZE));
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 1 || start > end) {
     return NextResponse.json({ error: "Invalid start or end" }, { status: 400 });
   }
 
-  const filePath = path.join(process.cwd(), `src/data/quran/surahs/surah-${surahId}.json`);
-
-  try {
-    const data = await fs.promises.readFile(filePath, 'utf8');
-    const surah = JSON.parse(data);
-    const ayat = surah.ayat.slice(start - 1, end);
-    return NextResponse.json(ayat,
-      {
-        status: 200,
-        statusText: "OK",
-        headers: {
-          "Content-Type": "application/json",
-          "Access-Control-Allow-Origin": "*",
-          "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type, Authorization",
-        }
-      }
-    );
-  } catch (error) {
-    return NextResponse.json({
-      status: 404,
-      statusText: "Not Found",
-      message: `Surah ${id} not found`
-    }, { status: 404 });
-  }
+  const { ayat } = await readSurah(surahId);
+  return NextResponse.json(ayat.slice(start - 1, end), {
+    headers: {
+      "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
+    },
+  });
 }

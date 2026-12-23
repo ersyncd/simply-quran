@@ -4,7 +4,7 @@ import { ThemeProvider } from "@/components/provider/theme-provider";
 
 export const metadata: Metadata = {
   title: "Simply Qur'an",
-  description: "A simple Qur'an app",
+  description: "Baca Al-Qur’an, dengarkan murottal, dan lanjutkan dari ayat terakhir.",
 };
 
 export default function RootLayout({
@@ -14,7 +14,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="id"
       suppressHydrationWarning
     >
       <body>

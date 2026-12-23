@@ -1,4 +1,4 @@
-interface Ayat {
+export interface Ayat {
   id: number;
   surah: number;
   nomor: number;
@@ -7,48 +7,23 @@ interface Ayat {
   idn: string;
 }
 
-interface SuratSelanjutnya {
-  id: number;
+export interface SurahSummary {
   nomor: number;
   nama: string;
   nama_latin: string;
   jumlah_ayat: number;
   tempat_turun: string;
   arti: string;
-  deskripsi: string;
-  audio: string;
 }
 
-interface SuratSebelumnya {
-  id: number;
-  nomor: number;
-  nama: string;
-  nama_latin: string;
-  jumlah_ayat: number;
-  tempat_turun: string;
-  arti: string;
+export interface SurahMetadata extends SurahSummary {
+  id?: number;
   deskripsi: string;
   audio: string;
+  surat_selanjutnya: (SurahSummary & { id?: number; deskripsi: string; audio: string }) | false;
+  surat_sebelumnya: SurahMetadata["surat_selanjutnya"];
 }
 
-interface Surah {
-  id: number;
-  nomor: number;
-  nama: string;
-  jumlah_ayat: number;
-  nama_latin: string;
-  arti: string;
-  tempat_turun: string;
-  deskripsi: string;
-  audio: string;
+export interface Surah extends SurahMetadata {
   ayat: Ayat[];
-  surat_selanjutnya: SuratSelanjutnya;
-  surat_sebelumnya: SuratSebelumnya;
-}
-
-export type {
-  Ayat,
-  SuratSelanjutnya,
-  SuratSebelumnya,
-  Surah
 }

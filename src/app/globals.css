@@ -1,14 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap");
-
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
-
-@import "tailwindcss";
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
 
 @font-face {
   font-family: "Ayat Quran";
@@ -18,43 +11,50 @@
   font-display: swap;
 }
 
-@font-face {
-  font-family: "Ramadhan Mubarok";
-  src: url("../assets/fonts/RamadhanMubarok-Regular.otf") format("opentype");
-  font-weight: normal;
-  font-style: normal;
-  font-display: swap;
-}
-
 @theme {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-amiri: "Amiri Quran", serif;
-  --font-ayat: "Ayat Quran", serif;
-  --font-ramadhan: "Ramadhan Mubarok", serif;
-  --animate-fade-in: fade-in 1.5s ease-in-out;
+  --font-amiri: "Amiri Quran", "Times New Roman", serif;
 }
 
-@keyframes fade-in {
-  0% {
-    opacity: 0;
+@layer components {
+  .page-backdrop {
+    --backdrop-start: #e4eee1;
+    --backdrop-middle: #f7f1e4;
+    --backdrop-end: #e9dbc0;
+    --backdrop-dot: var(--color-emerald-950);
+
+    background-color: var(--backdrop-middle);
+    background-image:
+      radial-gradient(circle, color-mix(in srgb, var(--backdrop-dot) 15%, transparent) 1px, transparent 1.5px),
+      linear-gradient(to bottom right in oklab, var(--backdrop-start), var(--backdrop-middle), var(--backdrop-end));
+    background-size: 24px 24px, 100% 100%;
+
+    @variant dark {
+      --backdrop-start: #315d4d;
+      --backdrop-middle: #23483c;
+      --backdrop-end: #284238;
+      --backdrop-dot: var(--color-emerald-100);
+    }
   }
-  100% {
-    opacity: 1;
+
+  .layout-navigation {
+    @apply border-stone-200 bg-stone-50 dark:border-stone-800 dark:bg-stone-950;
+  }
+
+  header.layout-navigation {
+    @apply bg-stone-50/95 dark:bg-stone-950/95;
+  }
+
+  .page-backdrop .layout-navigation {
+    @apply border-[#d4d6c2] bg-[#fffcf3] dark:border-emerald-100/15 dark:bg-[#173a30];
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body {
+    @apply bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100;
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-emerald-700 dark:outline-emerald-300;
+  }
 }
