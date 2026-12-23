@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Hash, SlidersHorizontal } from "lucide-react";
+import { ArrowDown, Hash, SlidersHorizontal } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import AudioPlayer from "@/components/audio/audioPlayer";
 import PrevNextSurah from "@/components/button/prevNextSurah";
 import SaveFavoriteButton from "@/components/button/saveFavoriteButton";
 import { AyatCard } from "@/components/card/ayatCard";
+import { BackLink, Button, LoadingStatus, Notice, TextField } from "@/components/ui/controls";
 import useSettings from "@/hooks/useSettings";
 import { cachedBatches, loadBatch, restoreBatches, saveFirstBatch } from "@/lib/quran/ayatCache";
 import { AYAT_BATCH_SIZE, batchStart, surahHref } from "@/lib/quran/reading";
@@ -18,26 +19,43 @@ function hashAyat(total: number) {
   return number >= 1 && number <= total ? number : undefined;
 }
 
+function ReadingSettingsLink({ surah }: { surah: number }) {
+  const ayat = useReadingProgress((state) => state.positions[surah]?.ayat);
+  return (
+    <Link href={`/quran/surah/settings?surah=${surah}${ayat ? `&ayat=${ayat}` : ""}`}
+      className="control-button control-ghost">
+      <SlidersHorizontal size={16} aria-hidden="true" /> Tampilan bacaan
+    </Link>
+  );
+}
+
 export default function SurahReader({ surah, firstAyat }: { surah: SurahSummary; firstAyat: Ayat[] }) {
   const id = surah.nomor;
   const total = surah.jumlah_ayat;
   const { setting } = useSettings();
   const [batches, setBatches] = useState<Record<number, Ayat[]>>({ 1: firstAyat });
   const [start, setStart] = useState(1);
-  const [jump, setJump] = useState<{ ayat: number } | null>(null);
+  const [jump, setJump] = useState<{ ayat: number; smooth: boolean } | null>(null);
   const [ready, setReady] = useState(false);
   const [pending, setPending] = useState<number | null>(null);
   const [failed, setFailed] = useState<number | null>(null);
   const [target, setTarget] = useState("");
+  const [targetError, setTargetError] = useState(false);
   const [failedJump, setFailedJump] = useState<number | null>(null);
   const activeRequest = useRef<number | null>(null);
   const mounted = useRef(false);
   const initialized = useRef(false);
   const jumping = useRef(false);
+  const scrolling = useRef(false);
   const listRef = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
 
-  const goToAyat = useCallback(async (ayat: number) => {
+  const goToAyat = useCallback(async (ayat: number, smooth = true) => {
+    if (listRef.current?.querySelector(`#ayat-${ayat}`)) {
+      setFailedJump(null);
+      setJump({ ayat, smooth });
+      return;
+    }
     if (jumping.current || activeRequest.current !== null) return;
     jumping.current = true;
     setFailedJump(null);
@@ -58,7 +76,7 @@ export default function SurahReader({ surah, firstAyat }: { surah: SurahSummary;
       setBatches(available);
       setStart(earliest);
       setFailed(null);
-      setJump({ ayat });
+      setJump({ ayat, smooth });
     } catch {
       if (mounted.current) setFailedJump(ayat);
     } finally {
@@ -85,7 +103,7 @@ export default function SurahReader({ surah, firstAyat }: { surah: SurahSummary;
           setReady(true);
         });
       } else {
-        void goToAyat(explicit).finally(() => { if (mounted.current) setReady(true); });
+        void goToAyat(explicit, false).finally(() => { if (mounted.current) setReady(true); });
       }
     }
 
@@ -102,8 +120,21 @@ export default function SurahReader({ surah, firstAyat }: { surah: SurahSummary;
 
   useLayoutEffect(() => {
     if (!jump) return;
-    document.getElementById(`ayat-${jump.ayat}`)?.scrollIntoView({ block: "start" });
+    const row = document.getElementById(`ayat-${jump.ayat}`);
+    if (!row) return;
+    const smooth = jump.smooth && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const stopTracking = () => { scrolling.current = false; };
+    scrolling.current = true;
+    if (jump.smooth) row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "instant" });
     useReadingProgress.getState().record(id, jump.ayat);
+    const timer = window.setTimeout(stopTracking, smooth ? 850 : 80);
+    if (smooth) document.addEventListener("scrollend", stopTracking, { once: true });
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("scrollend", stopTracking);
+      stopTracking();
+    };
   }, [id, jump]);
 
   useEffect(() => {
@@ -113,7 +144,7 @@ export default function SurahReader({ surah, firstAyat }: { surah: SurahSummary;
       frame = 0;
       if (!/^\/quran\/surah\/\d+$/.test(window.location.pathname) ||
           Number(window.location.pathname.split("/").at(-1)) !== id ||
-          window.scrollY === 0 || jumping.current) return;
+          window.scrollY === 0 || jumping.current || scrolling.current) return;
       const rows = listRef.current?.querySelectorAll<HTMLElement>("[data-ayat]");
       if (!rows) return;
       for (const row of rows) {
@@ -170,79 +201,84 @@ export default function SurahReader({ surah, firstAyat }: { surah: SurahSummary;
     return () => observer.disconnect();
   }, [next, total, ready, pending, failed, failedJump, requestBatch]);
 
+  const jumpFromReader = useCallback((number: number) => {
+    history.replaceState(null, "", surahHref(id, number));
+    void goToAyat(number);
+  }, [goToAyat, id]);
+
   return (
-    <div className="mx-auto max-w-3xl">
-      <header className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-6 dark:border-stone-800 dark:bg-stone-900">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <Link href="/quran" className="text-sm font-medium text-emerald-800 hover:underline dark:text-emerald-300">Daftar surah</Link>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{surah.nama_latin}</h1>
-            <p className="mt-2 text-sm text-stone-600 dark:text-stone-300">{surah.arti} · {total} ayat</p>
-          </div>
-          <span lang="ar" dir="rtl" className="ml-auto pt-1 font-amiri text-2xl text-emerald-900 dark:text-emerald-200">{surah.nama}</span>
-          <SaveFavoriteButton id={id} name={surah.nama_latin} />
+    <div className="mx-auto max-w-4xl">
+      <header>
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <BackLink href="/quran">Daftar surah</BackLink>
+          <ReadingSettingsLink surah={id} />
         </div>
-        <AudioPlayer surah={id} />
-        <form className="mt-5 w-full sm:max-w-sm" onSubmit={(event) => {
-          event.preventDefault();
-          const ayat = Number(target);
-          if (!Number.isInteger(ayat) || ayat < 1 || ayat > total || pending !== null) return;
-          history.replaceState(null, "", surahHref(id, ayat));
-          void goToAyat(ayat);
-        }}>
-          <div className="mb-1 flex items-center justify-between gap-2">
-            <label htmlFor="ayat-target" className="text-sm font-semibold">Ke ayat</label>
-            <Link href="/quran/surah/settings"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-emerald-800 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950">
-              <SlidersHorizontal size={15} aria-hidden="true" />
-              Tampilan bacaan
-            </Link>
+        <div className="mt-2 grid gap-4 rounded-2xl border border-[var(--edge)] bg-[var(--surface-soft)] p-4 sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p lang="ar" dir="rtl" className="w-fit font-amiri text-3xl leading-relaxed text-[var(--accent)] sm:text-4xl">{surah.nama}</p>
+              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{surah.nama_latin}</h1>
+              <p className="mt-1.5 text-sm text-[var(--muted)]">{surah.arti} · <span className="capitalize">{surah.tempat_turun}</span> · {total} ayat</p>
+            </div>
+            <SaveFavoriteButton id={id} name={surah.nama_latin} />
           </div>
-          <div className="flex items-center gap-2 rounded-xl border border-stone-300 bg-stone-50 p-1.5 transition-colors focus-within:border-emerald-700 dark:border-stone-700 dark:bg-stone-950 dark:focus-within:border-emerald-400">
-            <Hash size={18} aria-hidden="true" className="ml-1.5 shrink-0 text-stone-500 dark:text-stone-400" />
-            <input id="ayat-target" type="number" inputMode="numeric" min={1} max={total} required value={target}
-              placeholder={`1–${total}`} onChange={(event) => setTarget(event.target.value)}
-              className="min-h-11 min-w-0 flex-1 bg-transparent px-1 font-medium tabular-nums placeholder:text-stone-500 focus-visible:outline-none dark:placeholder:text-stone-400 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
-            <button type="submit" disabled={!ready || pending !== null}
-              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-emerald-800 px-3.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50 dark:bg-emerald-200 dark:text-emerald-950 dark:hover:bg-emerald-100">
-              Lompat <ArrowRight size={16} aria-hidden="true" />
-            </button>
+          <div className="grid items-start gap-2 sm:grid-cols-[minmax(0,1fr)_12rem]">
+            <AudioPlayer surah={id} />
+            <form noValidate onSubmit={(event) => {
+              event.preventDefault();
+              const number = Number(target);
+              if (!/^[0-9]+$/.test(target) || !Number.isInteger(number) || number < 1 || number > total) {
+                setTargetError(true);
+                return;
+              }
+              setTargetError(false);
+              jumpFromReader(number);
+            }}>
+              <TextField type="text" inputMode="numeric" autoComplete="off" aria-label="Ke ayat"
+                aria-invalid={targetError} aria-describedby={targetError ? "ayat-target-error" : undefined}
+                value={target} placeholder={`Ayat 1–${total}`}
+                onChange={(event) => { setTarget(event.target.value); setTargetError(false); }}
+                icon={<Hash size={15} aria-hidden="true" className="shrink-0" />}
+                action={<Button type="submit" variant="primary" aria-label="Lompat ke ayat"
+                  title="Lompat ke ayat" disabled={!ready || pending !== null} className="!min-h-10 !shrink-0 !px-2.5">
+                  <ArrowDown size={16} aria-hidden="true" />
+                </Button>} />
+              {targetError && <div id="ayat-target-error" className="mt-1"><Notice>Masukkan ayat 1–{total}.</Notice></div>}
+            </form>
           </div>
-        </form>
+        </div>
       </header>
 
-      <section aria-label="Bacaan ayat" className="mt-4 rounded-2xl border border-stone-200 bg-white px-4 py-2 sm:px-7 dark:border-stone-800 dark:bg-stone-900">
+      <section aria-label="Bacaan ayat" className="mt-4 rounded-2xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 sm:px-6">
         {failedJump !== null && (
-          <p role="alert" className="my-3 text-sm text-red-700 dark:text-red-300">
-            Ayat {failedJump} belum dapat dibuka.{" "}
-            <button type="button" className="underline" onClick={() => void goToAyat(failedJump)}>Coba lagi</button>
-          </p>
+          <div className="py-2">
+            <Notice>
+              Ayat {failedJump} belum dapat dibuka.{" "}
+              <Button variant="ghost" onClick={() => void goToAyat(failedJump)}>Coba lagi</Button>
+            </Notice>
+          </div>
         )}
         {start > 1 && (
-          <button type="button"
-            disabled={pending !== null}
-            onClick={() => void requestBatch(start - AYAT_BATCH_SIZE)}
-            className="my-3 min-h-11 rounded-lg border border-stone-300 px-3 text-sm disabled:opacity-50 dark:border-stone-700">
+          <Button disabled={pending !== null} onClick={() => void requestBatch(start - AYAT_BATCH_SIZE)} className="my-3">
             {failed === start - AYAT_BATCH_SIZE ? "Coba lagi memuat ayat sebelumnya" : "Muat ayat sebelumnya"}
-          </button>
+          </Button>
         )}
         {id !== 1 && id !== 9 && start === 1 && (
-          <p lang="ar" dir="rtl" className="pt-6 text-center font-amiri text-3xl leading-relaxed">
+          <p lang="ar" dir="rtl" className="border-b border-[var(--edge)] px-2 py-4 text-center font-amiri text-2xl leading-[1.9] text-[var(--accent)] sm:py-5 sm:text-3xl">
             بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ
           </p>
         )}
         <div ref={listRef}>
-          {ayat.map((item) => <AyatCard key={item.nomor} ayat={item} settings={setting} />)}
+          {ayat.map((item) => <AyatCard key={item.nomor} ayat={item} settings={setting}
+            active={jump?.ayat === item.nomor} onAnchor={jumpFromReader} />)}
         </div>
         {next <= total && <div ref={sentinel} className="h-px" aria-hidden="true" />}
-        {pending !== null && <p role="status" className="pb-3 text-sm text-stone-600 dark:text-stone-300">Memuat ayat…</p>}
-        {failed !== null && <p role="alert" className="pb-3 text-sm text-red-700 dark:text-red-300">Ayat gagal dimuat.</p>}
+        {pending !== null && <LoadingStatus>Memuat ayat…</LoadingStatus>}
+        {failed !== null && <Notice>Ayat gagal dimuat.</Notice>}
         {next <= total && (
-          <button type="button" disabled={!ready || pending !== null}
-            onClick={() => void requestBatch(next)}
-            className="mb-3 min-h-11 rounded-lg border border-stone-300 px-3 text-sm font-medium hover:bg-stone-100 disabled:opacity-50 dark:border-stone-700 dark:hover:bg-stone-800">
+          <Button disabled={!ready || pending !== null} onClick={() => void requestBatch(next)} className="my-2">
             {failed === next ? "Coba lagi memuat ayat berikutnya" : "Muat ayat berikutnya"}
-          </button>
+          </Button>
         )}
       </section>
       <PrevNextSurah id={id} />

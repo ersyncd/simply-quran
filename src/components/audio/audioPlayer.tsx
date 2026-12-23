@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play } from "lucide-react";
+import { Pause, Play, SlidersHorizontal } from "lucide-react";
+import { Button, LoadingStatus, Notice, Slider } from "@/components/ui/controls";
+import { Disclosure } from "@/components/ui/disclosure";
+import { Select } from "@/components/ui/select";
 import useSettings from "@/hooks/useSettings";
 import { recitationUrl, reciters } from "@/lib/quran/reciters";
 
@@ -58,24 +61,23 @@ function Playback({ source }: { source: string }) {
           setDuration(Number.isFinite(value) ? value : 0);
         }}
       />
-      <div className="flex items-center gap-3">
-        <button type="button" aria-label={playing ? "Jeda murottal" : "Putar murottal"}
-          onClick={toggle}
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-emerald-800 text-white hover:bg-emerald-700 dark:bg-emerald-200 dark:text-emerald-950">
+      <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-2 sm:gap-3">
+        <Button variant="primary" aria-label={playing ? "Jeda murottal" : "Putar murottal"}
+          onClick={toggle} className="!w-11 !shrink-0 !rounded-full !p-0">
           {playing ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
-        </button>
-        <input type="range" aria-label="Posisi audio" aria-valuetext={formatTime(position)}
+        </Button>
+        <Slider aria-label="Posisi audio" aria-valuetext={formatTime(position)}
           min={0} max={duration || 1} step={0.1} value={Math.min(position, duration)}
           disabled={!duration}
-          onChange={(event) => {
-            if (audioRef.current) audioRef.current.currentTime = event.currentTarget.valueAsNumber;
-            setPosition(event.currentTarget.valueAsNumber);
+          onChange={(value) => {
+            if (audioRef.current) audioRef.current.currentTime = value;
+            setPosition(value);
           }}
-          className="min-w-0 flex-1 accent-emerald-700" />
+          className="min-w-0 flex-1" />
         <span className="shrink-0 text-xs tabular-nums">{formatTime(position)} / {formatTime(duration)}</span>
       </div>
-      {waiting && <p role="status" className="text-sm">Memuat audio…</p>}
-      {failed && <p role="alert" className="text-sm text-red-700 dark:text-red-300">Audio gagal dimuat. Tekan putar untuk mencoba lagi.</p>}
+      {waiting && <LoadingStatus>Memuat audio…</LoadingStatus>}
+      {failed && <Notice>Audio gagal dimuat. Tekan putar untuk mencoba lagi.</Notice>}
     </>
   );
 }
@@ -84,20 +86,13 @@ export default function AudioPlayer({ surah }: { surah: number }) {
   const { setting, setSetting } = useSettings();
   const source = recitationUrl(setting.murottal.reciter, surah);
   return (
-    <section aria-label="Pemutar murottal"
-      className="mt-5 grid gap-3 rounded-xl border border-emerald-900/20 bg-emerald-50 p-3 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100">
-      <label className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
-        Qari
-        <select aria-label="Qari" value={setting.murottal.reciter}
-          onChange={(event) => {
-            const reciter = event.target.value;
-            setSetting((previous) => ({ ...previous, murottal: { reciter } }));
-          }}
-          className="min-h-10 max-w-full rounded-lg border border-emerald-800/30 bg-white px-2 dark:bg-stone-900">
-          {reciters.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
-        </select>
-      </label>
+    <section aria-label="Pemutar murottal" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 rounded-xl border border-[var(--edge)] bg-[var(--surface)] p-1.5 sm:gap-x-3">
       {source && <Playback key={source} source={source} />}
+      <Disclosure label={<><SlidersHorizontal size={15} aria-hidden="true" className="hidden sm:block" /> Qari</>} className="audio-disclosure">
+        <Select label="Qari" value={setting.murottal.reciter}
+          options={reciters.map(({ code, name }) => ({ value: code, label: name }))}
+          onChange={(reciter) => setSetting((previous) => ({ ...previous, murottal: { reciter } }))} />
+      </Disclosure>
     </section>
   );
 }

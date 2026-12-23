@@ -1,19 +1,28 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BackLink, Button, LoadingStatus, Notice } from "@/components/ui/controls";
 import MainLayout from "@/components/layouts/mainLayout";
 import { DoaCard, type Doa } from "@/components/card/hadistCard";
 
 let doaRequest: Promise<Doa[]> | undefined;
 
+function isDoa(value: unknown): value is Doa {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Partial<Doa>;
+  return (typeof item.id === "number" || typeof item.id === "string") &&
+    typeof item.judul === "string" && typeof item.arab === "string" &&
+    typeof item.latin === "string" && typeof item.terjemah === "string";
+}
+
 function fetchDoa() {
-  doaRequest ??= fetch("https://open-api.my.id/api/doa")
+  doaRequest ??= fetch("https://open-api.my.id/api/doa", { signal: AbortSignal.timeout(10000) })
     .then((response) => {
       if (!response.ok) throw new Error("Doa gagal dimuat");
-      return response.json() as Promise<Doa[]>;
+      return response.json() as Promise<unknown>;
     })
     .then((data) => {
-      if (!Array.isArray(data)) throw new Error("Daftar doa tidak tersedia");
+      if (!Array.isArray(data) || !data.every(isDoa)) throw new Error("Daftar doa tidak valid");
       return data;
     })
     .catch((error: unknown) => {
@@ -42,17 +51,18 @@ export default function DoaPage() {
   return (
     <MainLayout>
       <section className="mx-auto max-w-3xl">
+        <BackLink href="/">Beranda</BackLink>
         <h1 className="mb-6 text-3xl font-semibold tracking-tight">Doa</h1>
         {failed ? (
-          <div role="alert">
+          <Notice>
             <p>Daftar doa gagal dimuat.</p>
-            <button type="button" className="min-h-11 font-semibold underline" onClick={() => {
+            <Button className="mt-2" onClick={() => {
               setFailed(false);
               setAttempt((value) => value + 1);
-            }}>Coba lagi</button>
-          </div>
+            }}>Coba lagi</Button>
+          </Notice>
         ) : doa === null ? (
-          <p role="status">Memuat doa…</p>
+          <LoadingStatus>Memuat doa…</LoadingStatus>
         ) : doa.length === 0 ? (
           <p>Daftar doa kosong.</p>
         ) : (

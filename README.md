@@ -12,7 +12,7 @@ Simply Quran adalah aplikasi web berbahasa Indonesia untuk membaca 114 surah Al-
 
 ## Fitur
 
-- **Daftar surah dan favorit.** Cari berdasarkan nama Arab, nama Latin, arti, atau nomor surah.
+- **Daftar surah dan favorit.** Cari berdasarkan nama Arab, nama Latin, arti, atau nomor surah. Simpan surah dan ayat favorit, lalu buka daftar ayat tersimpan dari surahnya.
 - **Navigasi ayat.** Gunakan **Ke ayat** untuk membuka nomor ayat tertentu, atau **Lanjut baca** untuk kembali ke posisi terakhir.
 - **Murottal dan doa.** Dengarkan bacaan per surah dari lima qari dan baca kumpulan doa dalam bahasa Arab, transliterasi, dan terjemahan.
 - **Pengaturan bacaan.** Sesuaikan ukuran dan jenis huruf, serta pilih tema terang, gelap, atau ikuti sistem.

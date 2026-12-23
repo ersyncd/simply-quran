@@ -5,7 +5,7 @@ Panduan ini berlaku untuk seluruh repositori. Simply Quran adalah aplikasi baca 
 ## Menjalankan proyek
 
 - Gunakan Node.js 22 atau lebih baru dan pnpm 12 untuk alur utama. Jalankan `pnpm install --frozen-lockfile`, `pnpm run dev`, `pnpm run build`, dan `pnpm start`. `npm ci` tersedia untuk alur npm. Perbarui kedua lockfile saat dependensi berubah.
-- Server pengembangan memakai Turbopack dan biasanya tersedia di `http://localhost:3000`. Gunakan server yang sudah berjalan jika ada.
+- Server pengembangan memakai Turbopack dan biasanya tersedia di `http://localhost:3000`. Gunakan server yang sudah berjalan jika ada. Restart server setelah mengganti versi Next.js atau dependensi agar proses dev memakai paket yang baru dipasang. Jika CPU tetap tinggi saat idle, ukur setelah kompilasi selesai dan gunakan folder sementara untuk membandingkan tanpa mengganggu sesi utama.
 - Jalankan `pnpm exec tsc --noEmit` untuk memeriksa tipe. `pnpm run lint` memanggil `next lint` dan memunculkan prompt konfigurasi karena ESLint belum disiapkan. Saat ini juga belum ada skrip pengujian otomatis.
 
 ## Struktur kode
@@ -24,7 +24,7 @@ Panduan ini berlaku untuk seluruh repositori. Simply Quran adalah aplikasi baca 
 ## Konvensi perubahan
 
 - Gunakan alias `@/` untuk impor lintas direktori di `src/`. Gunakan kembali komponen dan tipe yang sesuai. Saat menyesuaikan tipe, cek bentuk JSON aktual, termasuk nilai `false` untuk surah sebelumnya atau berikutnya pada batas daftar.
-- Tempatkan hook interaktif, penyimpanan browser, `IntersectionObserver`, dan API audio di sisi klien. Akses penyimpanan setelah komponen terpasang atau melalui event pengguna. Pertahankan pembacaan format lama untuk `favoriteSurah` dan `settings`.
+- Tempatkan hook interaktif, penyimpanan browser, `IntersectionObserver`, dan API audio di sisi klien. Akses penyimpanan setelah komponen terpasang atau melalui event pengguna. Pertahankan pembacaan format lama untuk `favoriteSurah` dan `settings`. Simpan favorit ayat pada `favoriteAyat` dan tampilkan induk surah saat surah atau salah satu ayatnya difavoritkan.
 - Untuk UI, ikuti pola komponen dan utilitas Tailwind yang sudah ada. Periksa tampilan Arab dengan font bacaan, tata letak pada layar kecil, serta tema terang, gelap, dan sistem sebagai bagian dari perubahan yang terkait.
 - Jaga teks Arab, transliterasi, terjemahan, dan penomoran ayat sesuai sumber ketika mengubah data. Pertahankan bentuk respons API yang dibaca klien. Periksa dampak perubahan pada halaman daftar, detail surah, favorit, dan audio sesuai cakupan.
 

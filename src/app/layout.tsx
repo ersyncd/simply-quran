@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { Notifications } from "@/components/ui/notifications";
+import { NavigationProgress } from "@/components/ui/navigation-progress";
 import { ThemeProvider } from "@/components/provider/theme-provider";
 
 export const metadata: Metadata = {
@@ -23,7 +25,10 @@ export default function RootLayout({
           defaultTheme="system"
           enableSystem
         >
-          {children}
+          <Notifications>
+            <NavigationProgress />
+            {children}
+          </Notifications>
         </ThemeProvider>
       </body>
     </html>

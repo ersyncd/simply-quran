@@ -1,36 +1,31 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { Moon, Sun } from "lucide-react"
-import { useTheme } from "next-themes"
+import { useEffect, useState } from "react";
+import { Monitor, Moon, Sun } from "lucide-react";
+import { useTheme } from "next-themes";
+import { Button } from "@/components/ui/controls";
 
-export function ModeToggle() {
-  const { setTheme, resolvedTheme } = useTheme()
+const modes = [
+  { value: "system", label: "Otomatis", Icon: Monitor },
+  { value: "light", label: "Terang", Icon: Sun },
+  { value: "dark", label: "Gelap", Icon: Moon },
+];
 
-  // State to keep track of theme after the first render
-  const [mounted, setMounted] = React.useState(false)
-
-  // This will run after the first render
-  React.useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  // If the component is not mounted yet, don't render the theme toggle
-  if (!mounted) {
-    return null
-  }
-
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"))
-  }
+export function ModeToggle({ compact = false }: { compact?: boolean }) {
+  const { setTheme, theme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   return (
-    <button
-      className="relative flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 bg-white shadow-sm transition-colors duration-200 dark:border-neutral-700 dark:bg-neutral-800 cursor-pointer"
-      onClick={toggleTheme}
-    >
-      <Sun className={"absolute text-yellow-500 duration-700 ease-in-out " + (resolvedTheme === "dark" ? "rotate-0 opacity-0" : "rotate-[360deg]")} />
-      <Moon className={"absolute text-blue-500 duration-700 ease-in-out " + (resolvedTheme === "dark" ? "rotate-[360deg]" : "rotate-0 opacity-0")} />
-    </button>
-  )
+    <div role="group" aria-label="Tema" className="inline-flex w-fit gap-0.5 rounded-xl border border-[var(--edge)] bg-[var(--surface)] p-0.5">
+      {modes.map(({ value, label, Icon }) => (
+        <Button key={value} variant={compact ? "icon" : "ghost"} aria-label={label}
+          aria-pressed={(mounted ? theme ?? "system" : "system") === value} title={label}
+          onClick={() => setTheme(value)} className={compact ? "!min-h-9 !w-9" : ""}>
+          <Icon size={17} aria-hidden="true" />
+          {!compact && <span>{label}</span>}
+        </Button>
+      ))}
+    </div>
+  );
 }
