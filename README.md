@@ -2,6 +2,14 @@
 
 Simply Quran adalah aplikasi web berbahasa Indonesia untuk membaca 114 surah Al-Qur’an, mendengarkan murottal, dan melanjutkan bacaan dari ayat terakhir. Pembaca menampilkan teks Arab, transliterasi, dan terjemahan Indonesia, dengan pengaturan huruf dan tema yang tersimpan di browser.
 
+## Pratinjau
+
+![Beranda Simply Quran dengan pilihan Baca Al-Qur’an dan Doa](docs/screenshots/beranda.webp)
+
+| Daftar surah | Pembaca Al-Baqarah dalam tema gelap |
+| --- | --- |
+| [![Daftar surah dengan kolom pencarian dan tombol favorit](docs/screenshots/daftar-surah.webp)](docs/screenshots/daftar-surah.webp) | [![Pembaca Al-Baqarah dengan pemutar murottal, kontrol Ke ayat, dan teks Arab](docs/screenshots/pembaca-surah.webp)](docs/screenshots/pembaca-surah.webp) |
+
 ## Fitur
 
 - **Daftar surah dan favorit.** Cari berdasarkan nama Arab, nama Latin, arti, atau nomor surah.
