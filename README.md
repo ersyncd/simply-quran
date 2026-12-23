@@ -1,49 +1,67 @@
 # Simply Quran
 
-Simply Quran adalah aplikasi web untuk membaca Al-Qur’an, mendengarkan murottal, dan menyimpan posisi baca. Aplikasi ini memakai Next.js App Router, React, TypeScript, dan Tailwind CSS.
+Simply Quran adalah aplikasi web berbahasa Indonesia untuk membaca 114 surah Al-Qur’an, mendengarkan murottal, dan melanjutkan bacaan dari ayat terakhir. Pembaca menampilkan teks Arab, transliterasi, dan terjemahan Indonesia, dengan pengaturan huruf dan tema yang tersimpan di browser.
 
 ## Fitur
 
-- Cari surah berdasarkan nama Arab, nama Latin, arti, atau nomor. Tandai surah favorit untuk membukanya lagi.
-- Gunakan **Ke ayat** untuk melompat ke nomor ayat dan **Lanjut baca** untuk kembali ke posisi terakhir. Tautan surah biasa membuka halaman dari atas.
-- Halaman surah menyertakan 10 ayat pertama. Ayat berikutnya dimuat dalam kelompok 10 sesuai kebutuhan. Perpindahan antarhalaman Al-Qur’an memakai layout yang tetap terpasang.
-- Kelompok ayat tersimpan di IndexedDB selama 30 hari sejak disimpan. Posisi baca tersimpan di perangkat selama 30 hari sejak terakhir diperbarui. Favorit dan pengaturan juga tersimpan di browser.
-- Putar murottal per surah dengan pilihan lima qari. Halaman Doa dan pemutaran murottal memerlukan koneksi ke layanan sumber.
-- Atur ukuran dan jenis huruf bacaan, serta pilih tema terang, gelap, atau ikuti sistem. Beranda, Daftar Surah, Favorit, dan Doa memakai gradasi dengan tekstur titik halus.
+- **Daftar surah dan favorit.** Cari berdasarkan nama Arab, nama Latin, arti, atau nomor surah.
+- **Navigasi ayat.** Gunakan **Ke ayat** untuk membuka nomor ayat tertentu, atau **Lanjut baca** untuk kembali ke posisi terakhir.
+- **Murottal dan doa.** Dengarkan bacaan per surah dari lima qari dan baca kumpulan doa dalam bahasa Arab, transliterasi, dan terjemahan.
+- **Pengaturan bacaan.** Sesuaikan ukuran dan jenis huruf, serta pilih tema terang, gelap, atau ikuti sistem.
 
-## Menjalankan proyek
+## Mulai cepat
 
-Gunakan Node.js 22 atau lebih baru dan pnpm 12.
+Gunakan **Node.js 22+** dan **pnpm 12**.
 
 ```sh
-git clone git@github.com:ersyncd/simply-quran.git
+git clone https://github.com/ersyncd/simply-quran.git
 cd simply-quran
 pnpm install --frozen-lockfile
 pnpm run dev
 ```
 
-Buka [http://localhost:3000](http://localhost:3000). Checkout yang memakai npm dapat memasang dependensi dengan `npm ci` dan menjalankan skrip yang sama dengan `npm run`.
+Buka [localhost:3000](http://localhost:3000). Pengembangan lokal tidak memerlukan berkas `.env` atau kunci API. Jika menggunakan npm, pasang dependensi dengan `npm ci` dan jalankan `npm run dev`.
 
-Untuk menjalankan build produksi dari root proyek, sertakan direktori `src/data/quran/` agar API dapat membaca dataset lokal.
+## Build produksi
 
 ```sh
 pnpm run build
 pnpm start
 ```
 
-## Checklist sebelum rilis
+Jalankan dari root proyek. Jika build dikemas untuk dijalankan di lingkungan lain, sertakan `src/data/quran/` karena API membaca dataset dari direktori tersebut saat aplikasi berjalan.
 
-- [ ] Jalankan `pnpm install --frozen-lockfile`, `pnpm audit`, dan `npm audit`. Perbarui kedua lockfile saat versi dependensi berubah.
-- [ ] Jalankan `pnpm exec tsc --noEmit`, `pnpm run build`, dan `git diff --check`.
-- [ ] Periksa diff yang akan di-commit. Pastikan tidak ada kredensial, file `.env`, atau artefak lokal yang ikut.
-- [ ] Cek daftar 114 surah, respons API untuk ID dan rentang ayat yang tidak valid, serta header `X-Content-Type-Options`, `X-Frame-Options`, dan `Referrer-Policy` pada build produksi.
-- [ ] Uji pencarian, favorit, pengaturan, lompatan ayat, posisi baca, dan pemuatan ayat sambil menggulir. Cek bahwa kunjungan ulang memakai kelompok ayat yang masih tersimpan.
-- [ ] Uji pemutaran dan pergantian qari, serta keadaan berhasil dan gagal pada halaman Doa. Periksa tampilan ponsel dan desktop di kedua tema.
+## Arsitektur
 
-Lihat [AGENTS.md](AGENTS.md) untuk struktur proyek, kontrak API, dan skenario verifikasi tambahan.
+Aplikasi memakai **Next.js App Router**, **React**, **TypeScript**, **Tailwind CSS**, dan **Zustand**. Next.js merender halaman surah secara statis dengan 10 ayat pertama. Pembaca meminta ayat berikutnya per kelompok sesuai kebutuhan. Layout Al-Qur’an tetap terpasang selama navigasi di bawah `/quran`.
+
+| Direktori | Isi |
+| --- | --- |
+| [`src/app/`](src/app) | Halaman, layout, dan route handler API |
+| [`src/components/`](src/components) | Pembaca surah, kartu, navigasi, dan pemutar audio |
+| [`src/lib/quran/`](src/lib/quran) | Pembacaan dataset, cache ayat, dan konfigurasi qari |
+| [`src/stores/`](src/stores) dan [`src/hooks/`](src/hooks) | Favorit, posisi baca, dan pengaturan |
+| [`src/data/quran/`](src/data/quran) | Dataset surah dan ayat dalam format JSON |
+
+Kelompok ayat disimpan di IndexedDB selama 30 hari sejak disimpan. Posisi baca di `localStorage` berlaku selama 30 hari sejak terakhir diperbarui. Favorit dan pengaturan tersimpan di browser yang sama.
+
+## API Al-Qur’an
+
+| Endpoint `GET` | Respons |
+| --- | --- |
+| `/api/quran` | Daftar 114 surah |
+| `/api/quran/surah/1` | Metadata surah beserta ringkasan surah sebelumnya dan berikutnya |
+| `/api/quran/surah/2/ayat?start=11&end=20` | Ayat 11 sampai 20, termasuk kedua batas |
+| `/api/quran/murottal?reciter=Alafasy&surah=001` | URL audio murottal dalam properti `audioUrl` |
+
+## Pengembangan
+
+Jalankan `pnpm exec tsc --noEmit` untuk memeriksa tipe. Lihat [AGENTS.md](AGENTS.md) untuk konvensi kode, kontrak API, dan detail pemeliharaan dataset.
 
 ## Sumber data
 
-- [Data Al-Qur’an dari Santri Koding](https://quran-api.santrikoding.com/)
-- [Murottal dari MP3Quran](https://www.mp3quran.net/)
-- [API Doa](https://open-api.my.id/api/doa)
+- [Santri Koding](https://quran-api.santrikoding.com/) untuk dataset Al-Qur’an yang disertakan dalam repositori.
+- [MP3Quran](https://www.mp3quran.net/) untuk streaming murottal.
+- [Open API MY ID](https://open-api.my.id/api/doa) untuk kumpulan doa.
+
+Pemutaran murottal dan halaman Doa memerlukan koneksi ke layanan sumber.
